@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>테스트</title>
+</head>
+
+<body>
+
+<h2>옷 인식 테스트</h2>
+<button onclick="start()">시작</button>
+
+<div id="webcam"></div>
+<div id="result"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+
+<script>
+
+const URL = "https://teachablemachine.withgoogle.com/models/WMkucO1Ey/";
+
+let model, webcam;
+
+async function start() {
+
+  const modelURL = URL + "model.json";
+  const metaURL = URL + "metadata.json";
+
+  model = await tmImage.load(modelURL, metaURL);
+
+  webcam = new tmImage.Webcam(300, 300, true);
+  await webcam.setup();
+  await webcam.play();
+
+  document.getElementById("webcam").appendChild(webcam.canvas);
+
+  loop();
+}
+
+async function loop() {
+  webcam.update();
+  await predict();
+  requestAnimationFrame(loop);
+}
+
+async function predict() {
+  const prediction = await model.predict(webcam.canvas);
+
+  let best = prediction.reduce((a, b) =>
+    a.probability > b.probability ? a : b
+  );
+
+  document.getElementById("result").innerHTML =
+    best.className + " : " + best.probability.toFixed(2);
+}
+
+</script>
+
+</body>
+</html>
